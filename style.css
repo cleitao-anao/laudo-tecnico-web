@@ -584,7 +584,23 @@ button {
 }
 
 /* ====== IMPRESSÃƒO ====== */
+@page {
+    size: A4;
+    margin: 0;
+}
+
 @media print {
+    html {
+        zoom: 0.70;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
     /* ForÃ§ar modo claro na impressÃ£o, independente do tema ativo */
     body, body.dark-mode {
         --cor-fundo: #f0f2f5;
@@ -634,10 +650,9 @@ button {
 
     body {
         background: #fff;
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
-        transform: scale(0.98);
-        transform-origin: top center;
+        margin: 0 !important;
+        padding: 0 !important;
+        transform: none !important;
         color: #000;
     }
 
