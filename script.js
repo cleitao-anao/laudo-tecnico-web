@@ -19,7 +19,7 @@ const optionsData = {
   'opt10': ['Selecione', 'Funcionando', 'Com defeito', 'Sem Iluminação', 'Oscilando', 'Não Testado'],
   'opt11': ['Selecione', 'Funcionando', 'Com defeito', 'Aberta', 'Em Curto', 'Não Testado'],
   'opt12': ['Selecione', 'Funcionando', 'Com defeito', 'Mau Contato', 'Rompido', 'Não Testado'],
-  'opt13': ['Selecione', 'Imagem Normal', 'Tela Escura com Imagem', 'Sem Imagem Total', 'Listras / Artefatos', 'Imagem Piscando'],
+  'opt13': ['Selecione', 'Imagem Normal', 'Tela Escura com Imagem', 'Pixel Morto', 'Pixel Apagado', 'Sem Imagem Total', 'Listras / Artefatos', 'Imagem Piscando'],
 
   'opt15': ['Selecione', 'Simples', 'Completo'],
   'opt16': ['Selecione', 'Funcionando', 'Com defeito', 'Corrompido', 'Não Inicializa', 'Não Testado', 'Não Se Aplica'],
@@ -38,6 +38,7 @@ const optionsData = {
 const valoresDisplayProblema = [
   'sem iluminação', 'oscilando', 'aberta', 'em curto',
   'mau contato', 'rompido', 'tela escura com imagem',
+  'pixel morto', 'pixel apagado',
   'sem imagem total', 'listras / artefatos', 'imagem piscando',
   'sem imagem', 'imagem com defeito'
 ];
@@ -61,6 +62,8 @@ const NOMES_COLUNAS = { 1: 'Técnico', 2: 'Testes' };
 const VALOR_VAZIO = 'Selecione';
 
 let armazenamentoCount = 0;
+let sintomaVisualCount = 0;
+const MAX_SINTOMAS_VISUAIS_EXTRAS = 6;
 
 // Observações dos defeitos (persistidas no localStorage)
 let defeitosObs = JSON.parse(localStorage.getItem('defeitosObs') || '{}');
@@ -206,6 +209,7 @@ function coletarDados() {
     if (id) dados[id] = lerCampo(el);
   });
   dados._armazenamentoCount = armazenamentoCount;
+  dados._sintomaVisualCount = sintomaVisualCount;
   return dados;
 }
 
@@ -223,6 +227,18 @@ function quantidadeDeArmazenamentos(dados) {
   return numeros.length > 0 ? Math.max(...numeros) - 1 : null;
 }
 
+// Quantos sintomas visuais extras o laudo tem (null = não informado)
+function quantidadeDeSintomasVisuais(dados) {
+  if (dados._sintomaVisualCount !== undefined) {
+    return Math.min(MAX_SINTOMAS_VISUAIS_EXTRAS, Math.max(0, parseInt(dados._sintomaVisualCount, 10) || 0));
+  }
+  const numeros = Object.keys(dados)
+    .map(chave => chave.match(/^campo_75_(\d+)$/))
+    .filter(Boolean)
+    .map(m => parseInt(m[1], 10));
+  return numeros.length > 0 ? Math.min(MAX_SINTOMAS_VISUAIS_EXTRAS, Math.max(...numeros) - 1) : null;
+}
+
 // Coleta apenas os campos realmente preenchidos (reduz o JSON em ~80% para PDF, Link e Exportar)
 function coletarDadosEnxutos() {
   const dados = {
@@ -231,6 +247,9 @@ function coletarDadosEnxutos() {
   };
   if (armazenamentoCount > 0) {
     dados._armazenamentoCount = armazenamentoCount;
+  }
+  if (sintomaVisualCount > 0) {
+    dados._sintomaVisualCount = sintomaVisualCount;
   }
 
   document.querySelectorAll('.save').forEach(el => {
@@ -293,6 +312,12 @@ function aplicarDados(dados) {
   } else if (dados._enxuto) {
     recriarArmazenamentos(0);
   }
+  const sintomasVisuais = quantidadeDeSintomasVisuais(dados);
+  if (sintomasVisuais !== null) {
+    recriarSintomasVisuais(sintomasVisuais);
+  } else if (dados._enxuto) {
+    recriarSintomasVisuais(0);
+  }
   if (dados._enxuto) {
     limparTodosOsCampos();
   }
@@ -321,6 +346,10 @@ function prepararDadosDiagnostico(dados, atuais) {
   resultado._armazenamentoCount = Math.max(
     mesmaOS ? quantidadeDeArmazenamentos(atuais) || 0 : 0,
     quantidadeDeArmazenamentos(dados) || 0
+  );
+  resultado._sintomaVisualCount = Math.max(
+    mesmaOS ? quantidadeDeSintomasVisuais(atuais) || 0 : 0,
+    quantidadeDeSintomasVisuais(dados) || 0
   );
   if (mesmaOS && atuais.campo_data) resultado.campo_data = atuais.campo_data;
   return resultado;
@@ -478,6 +507,54 @@ function recriarArmazenamentos(quantidade) {
   }
 }
 
+function atualizarBotoesSintomaVisual() {
+  const btnAdd = document.getElementById('btnAdicionarSintoma');
+  const btnRem = document.getElementById('btnRemoverSintoma');
+  if (btnAdd) btnAdd.hidden = sintomaVisualCount >= MAX_SINTOMAS_VISUAIS_EXTRAS;
+  if (btnRem) btnRem.hidden = sintomaVisualCount === 0;
+}
+
+function adicionarSintomaVisual(silencioso = false) {
+  const lista = document.getElementById('sintomaVisualLista');
+  if (!lista || sintomaVisualCount >= MAX_SINTOMAS_VISUAIS_EXTRAS) return;
+
+  sintomaVisualCount++;
+  const n = sintomaVisualCount + 1;
+
+  const item = document.createElement('div');
+  item.className = 'sintoma-visual-item sintoma-visual-extra';
+  item.innerHTML = `<select class="save display-check" data-opt="opt13" data-id="campo_75_${n}"></select>`;
+
+  lista.appendChild(item);
+  injetarOpcoes(item);
+  item.querySelectorAll('.save').forEach(prepararCampo);
+
+  atualizarBotoesSintomaVisual();
+  atualizarCoresSelects();
+  if (!silencioso) salvar();
+}
+
+function removerSintomaVisual() {
+  const extras = document.querySelectorAll('.sintoma-visual-extra');
+  if (extras.length > 0) {
+    extras[extras.length - 1].remove();
+    sintomaVisualCount--;
+  }
+  atualizarBotoesSintomaVisual();
+  atualizarResumo();
+  salvar();
+}
+
+function recriarSintomasVisuais(quantidade) {
+  document.querySelectorAll('.sintoma-visual-extra').forEach(item => item.remove());
+  sintomaVisualCount = 0;
+  atualizarBotoesSintomaVisual();
+  const total = Math.min(MAX_SINTOMAS_VISUAIS_EXTRAS, Math.max(0, quantidade));
+  for (let i = 0; i < total; i++) {
+    adicionarSintomaVisual(true);
+  }
+}
+
 
 // =====================================================================
 // RESUMO: defeitos encontrados, cores e pendências
@@ -509,7 +586,9 @@ function obterInfoExtra(item, linha) {
   // Para itens de display, mostra os sintomas específicos selecionados
   const sintomas = [];
   linha.querySelectorAll('.display-check').forEach(sel => {
-    if (valoresDisplayProblema.includes(sel.value.toLowerCase())) sintomas.push(sel.value);
+    if (valoresDisplayProblema.includes(sel.value.toLowerCase()) && !sintomas.includes(sel.value)) {
+      sintomas.push(sel.value);
+    }
   });
   return sintomas.join(', ');
 }
@@ -764,6 +843,7 @@ function novoLaudo() {
   abrirModal('Iniciar um novo laudo? Todos os dados preenchidos na tela serão apagados.', (confirmou) => {
     if (confirmou) {
       recriarArmazenamentos(0);
+      recriarSintomasVisuais(0);
       limparTodosOsCampos();
       defeitosObs = {};
       document.getElementById('dataField').value = dataDeHoje();

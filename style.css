@@ -297,6 +297,78 @@ hr {
     box-shadow: 0 2px 8px rgba(244, 67, 54, 0.15);
 }
 
+/* ====== SINTOMA VISUAL MÚLTIPLO ====== */
+.sintoma-visual-container {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.sintoma-visual-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+
+.sintoma-visual-item {
+    width: 100%;
+}
+
+.sintoma-visual-acoes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.btn-add-sintoma,
+.btn-remove-sintoma {
+    margin: 0;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'Inter', Arial, sans-serif;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 1px solid;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+
+.btn-add-sintoma {
+    background: rgba(76, 175, 80, 0.1);
+    color: #2e7d32;
+    border-color: rgba(76, 175, 80, 0.3);
+}
+
+.btn-add-sintoma:hover {
+    background: rgba(76, 175, 80, 0.2);
+    border-color: rgba(76, 175, 80, 0.5);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.15);
+}
+
+.btn-remove-sintoma {
+    background: rgba(244, 67, 54, 0.1);
+    color: #c62828;
+    border-color: rgba(244, 67, 54, 0.3);
+}
+
+.btn-remove-sintoma:hover {
+    background: rgba(244, 67, 54, 0.2);
+    border-color: rgba(244, 67, 54, 0.5);
+    box-shadow: 0 2px 8px rgba(244, 67, 54, 0.15);
+}
+
+body.dark-mode .btn-add-sintoma {
+    color: #81c784;
+}
+
+body.dark-mode .btn-remove-sintoma {
+    color: #e57373;
+}
+
 button {
     margin-top: 15px;
     padding: 10px 15px;

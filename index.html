@@ -340,10 +340,20 @@
         <td><div class="teste-rapido-container"><select class="save display-check" data-opt="opt12" data-id="campo_73"></select><input type="checkbox" class="save check-atendente" data-id="check_73" title="Checklist Testes"></div></td>
       </tr>
 
-      <tr data-device="notebook,tv">
+      <tr data-device="notebook,tv" class="sintoma-visual-row">
         <td>SINTOMA VISUAL</td>
         <td colspan="2">
-          <select class="save display-check" data-opt="opt13" data-id="campo_75"></select>
+          <div class="sintoma-visual-container">
+            <div class="sintoma-visual-lista" id="sintomaVisualLista">
+              <div class="sintoma-visual-item">
+                <select class="save display-check" data-opt="opt13" data-id="campo_75"></select>
+              </div>
+            </div>
+            <div class="sintoma-visual-acoes no-print">
+              <button type="button" class="btn-add-sintoma" id="btnAdicionarSintoma" onclick="adicionarSintomaVisual()"><i class="fa-solid fa-plus"></i> Adicionar Sintoma</button>
+              <button type="button" class="btn-remove-sintoma" id="btnRemoverSintoma" onclick="removerSintomaVisual()" hidden><i class="fa-solid fa-minus"></i> Remover Último</button>
+            </div>
+          </div>
         </td>
       </tr>
 
