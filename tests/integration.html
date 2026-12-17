@@ -71,9 +71,9 @@ frame.onload = async () => {
     w.mudarModo('notebook');
 
     // Contrato campos-laudo.json: as duas cópias são iguais e todo campo/opção existe nesta página
-    const [mapa, mapaApp] = await Promise.all(['/laudo-tecnico-web/campos-laudo.json', '/Diaginostico%20Tecnico/src/campos-laudo.json']
+    const [mapa, mapaApp] = await Promise.all(['/laudo-tecnico-web/campos-laudo.json', '/Diaginostico%20Tecnico/src/Resources/campos-laudo.json']
       .map(async u => { const r = await fetch(u); if (!r.ok) throw new Error('Não encontrado: ' + u); return r.json(); }));
-    check(JSON.stringify(mapa) === JSON.stringify(mapaApp), 'Cópia do app igual a campos-laudo.json (copie o arquivo do laudo para Diaginostico Tecnico/src)');
+    check(JSON.stringify(mapa) === JSON.stringify(mapaApp), 'Cópia do app igual a campos-laudo.json (copie o arquivo do laudo para Diaginostico Tecnico/src/Resources)');
     const campo = id => w.document.querySelector(`[data-id="${id}"]`) || w.document.getElementById(id);
     if (!campo('campo_arm2_4')) w.adicionarArmazenamento();
     const extras = Object.values(mapa.armazenamentoExtra).filter(v => typeof v === 'object')
