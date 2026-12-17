@@ -2375,6 +2375,64 @@ function escaparHtml(texto) {
     .replace(/"/g, '&quot;');
 }
 
+// HTML que vem da OS, da nuvem, do link ou da IA: deixa só a formatação do editor (negrito, títulos,
+// cor, alinhamento, listas) e tira scripts, atributos de evento, links e imagens externas.
+const TAGS_PERMITIDAS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'BR', 'P', 'DIV', 'SPAN', 'FONT',
+  'H1', 'H2', 'H3', 'H4', 'UL', 'OL', 'LI', 'SUB', 'SUP', 'BLOCKQUOTE', 'MARK']);
+const TAGS_DESCARTADAS = /^(SCRIPT|STYLE|IFRAME|FRAME|FRAMESET|OBJECT|EMBED|TEMPLATE|NOSCRIPT|NOEMBED|NOFRAMES|TEXTAREA|SELECT|OPTION|TITLE|XMP|PLAINTEXT|LINK|META|BASE|FORM|INPUT|BUTTON)$/;
+const CSS_PERMITIDO = new Set(['color', 'background-color', 'text-align', 'font-weight', 'font-style',
+  'text-decoration', 'text-decoration-line']);
+
+function limparCss(css) {
+  return String(css || '').split(';').map(decl => {
+    const i = decl.indexOf(':');
+    if (i < 0) return '';
+    const prop = decl.slice(0, i).trim().toLowerCase();
+    const valor = decl.slice(i + 1).trim();
+    const cor = /^rgba?\(\s*[\d.\s,%]+\)$/i.test(valor);
+    if (!CSS_PERMITIDO.has(prop) || (!cor && /[()\\@<>"'&]|url|expression|javascript/i.test(valor))) return '';
+    return prop + ': ' + valor;
+  }).filter(Boolean).join('; ');
+}
+
+function limparNos(pai) {
+  Array.from(pai.childNodes).forEach(no => {
+    if (no.nodeType === 3) return;
+    if (no.nodeType !== 1 || no.namespaceURI !== 'http://www.w3.org/1999/xhtml' || TAGS_DESCARTADAS.test(no.tagName)) {
+      no.remove();
+      return;
+    }
+    limparNos(no);
+    if (!TAGS_PERMITIDAS.has(no.tagName)) {
+      no.replaceWith(...Array.from(no.childNodes));
+      return;
+    }
+    Array.from(no.attributes).forEach(a => {
+      const nome = a.name.toLowerCase();
+      if (nome === 'style') {
+        const css = limparCss(a.value);
+        if (css) no.setAttribute('style', css); else no.removeAttribute(a.name);
+      } else if (nome === 'align' && /^(left|right|center|justify)$/i.test(a.value)) {
+        // alinhamento do editor
+      } else if (nome === 'color' && no.tagName === 'FONT' && /^#?[0-9a-z]{1,20}$/i.test(a.value)) {
+        // cor do editor
+      } else {
+        no.removeAttribute(a.name);
+      }
+    });
+  });
+}
+
+function limparHtml(html) {
+  const modelo = document.createElement('template');
+  modelo.innerHTML = String(html == null ? '' : html);
+  limparNos(modelo.content);
+  const caixa = document.createElement('div');
+  caixa.appendChild(modelo.content);
+  return caixa.innerHTML;
+}
+window.limparHtml = limparHtml;
+
 // Data de hoje no formato brasileiro (dd/mm/aaaa)
 function dataDeHoje() {
   const hoje = new Date();
@@ -2464,7 +2522,7 @@ function escreverCampo(el, valor) {
       el.dataset.anterior = el.value;
     }
   } else {
-    el.innerHTML = valor || '';
+    el.innerHTML = limparHtml(valor || '');
   }
 }
 
@@ -2901,7 +2959,7 @@ function renderizarDefeitos(defeitos) {
       (d.extra ? `<div class="defeito-extra">${escaparHtml(d.extra)}</div>` : '') +
       '<div class="defeito-obs-row">' +
         '<strong>OBS:</strong>' +
-        `<div class="defeito-obs-input" contenteditable="true" data-rich="true" data-placeholder="Adicionar observação..." data-item="${escaparHtml(d.item)}" oninput="atualizarObs(this)">${defeitosObs[d.item] || ''}</div>` +
+        `<div class="defeito-obs-input" contenteditable="true" data-rich="true" data-placeholder="Adicionar observação..." data-item="${escaparHtml(d.item)}" oninput="atualizarObs(this)">${limparHtml(defeitosObs[d.item] || '')}</div>` +
       '</div>' +
     '</div>'
   ).join('');
